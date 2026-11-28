@@ -63,3 +63,4 @@ datasets/
 !results/summary*.csv
 !results/*.png
 !results/*.pdf
+case_study/
