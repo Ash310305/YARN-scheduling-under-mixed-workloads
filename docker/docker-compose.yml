@@ -1,0 +1,137 @@
+services:
+  namenode:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yarn-bench-hadoop:3.3.6
+    container_name: hadoop-namenode
+    hostname: namenode
+    command: >
+      bash -c "
+      if [ ! -d /tmp/hadoop-hadoop/dfs/name/current ]; then
+        hdfs namenode -format -force -nonInteractive;
+      fi &&
+      hdfs namenode
+      "
+    ports:
+      - "9870:9870"   # HDFS NameNode Web UI
+      - "9000:9000"   # HDFS RPC
+    volumes:
+      - namenode_data:/tmp/hadoop-hadoop/dfs/name
+      - ../config/active/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ../config/active/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ../config/active/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ../config/active/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ../scripts:/workspace/scripts
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+    networks:
+      - hadoop-net
+
+  datanode:
+    image: yarn-bench-hadoop:3.3.6
+    container_name: hadoop-datanode
+    hostname: datanode
+    depends_on:
+      - namenode
+    command: ["hdfs", "datanode"]
+    ports:
+      - "9864:9864"   # HDFS DataNode Web UI
+    volumes:
+      - datanode_data:/tmp/hadoop-hadoop/dfs/data
+      - ../config/active/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ../config/active/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ../config/active/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ../config/active/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+    networks:
+      - hadoop-net
+
+  resourcemanager:
+    image: yarn-bench-hadoop:3.3.6
+    container_name: hadoop-resourcemanager
+    hostname: resourcemanager
+    depends_on:
+      - namenode
+      - datanode
+    command: ["yarn", "resourcemanager"]
+    ports:
+      - "8088:8088"   # YARN ResourceManager Web UI
+    volumes:
+      - ../config/active/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ../config/active/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ../config/active/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ../config/active/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ../config/active/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+      - ../config/active/fair-scheduler.xml:/opt/hadoop/etc/hadoop/fair-scheduler.xml:ro
+      - ../scripts:/workspace/scripts
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+    networks:
+      - hadoop-net
+
+  nodemanager1:
+    image: yarn-bench-hadoop:3.3.6
+    container_name: hadoop-nodemanager1
+    hostname: nodemanager1
+    depends_on:
+      - resourcemanager
+    command: ["yarn", "nodemanager"]
+    ports:
+      - "8042:8042"   # NodeManager 1 Web UI
+    volumes:
+      - ../config/active/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ../config/active/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ../config/active/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ../config/active/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ../config/active/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+      - ../config/active/fair-scheduler.xml:/opt/hadoop/etc/hadoop/fair-scheduler.xml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+    networks:
+      - hadoop-net
+
+  nodemanager2:
+    image: yarn-bench-hadoop:3.3.6
+    container_name: hadoop-nodemanager2
+    hostname: nodemanager2
+    depends_on:
+      - resourcemanager
+    command: ["yarn", "nodemanager"]
+    ports:
+      - "8043:8042"   # NodeManager 2 Web UI
+    volumes:
+      - ../config/active/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ../config/active/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ../config/active/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ../config/active/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ../config/active/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+      - ../config/active/fair-scheduler.xml:/opt/hadoop/etc/hadoop/fair-scheduler.xml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+    networks:
+      - hadoop-net
+
+volumes:
+  namenode_data:
+  datanode_data:
+
+networks:
+  hadoop-net:
+    driver: bridge
