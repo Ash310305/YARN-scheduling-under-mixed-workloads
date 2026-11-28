@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<allocations>
+  <defaultQueueSchedulingPolicy>fair</defaultQueueSchedulingPolicy>
+  <queue name="default">
+    <weight>1</weight>
+    <schedulingPolicy>fair</schedulingPolicy>
+  </queue>
+  <queue name="interactive">
+    <weight>2</weight>
+    <schedulingPolicy>fair</schedulingPolicy>
+  </queue>
+  <queue name="batch">
+    <weight>1</weight>
+    <schedulingPolicy>fair</schedulingPolicy>
+  </queue>
+</allocations>
