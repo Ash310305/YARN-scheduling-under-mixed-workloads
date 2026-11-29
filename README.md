@@ -59,7 +59,7 @@ Install:
 - Docker Compose v2 (`docker compose`) or Docker Compose v1
 - Python 3
 
-The host Python environment only needs Python for the HDFS data generator and metrics-analysis notebook. The Hadoop containers provide Python 3 for Hadoop Streaming.
+The host Python environment uses Python 3 for the HDFS data generator, workload tools, and metrics-analysis notebook. Hadoop Streaming uses the Python 2.7 interpreter bundled with the Hadoop 3.3.6 CentOS-based image; this also preserves the interpreter expected by the image's startup scripts.
 
 ## Quick start
 

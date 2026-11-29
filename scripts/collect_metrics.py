@@ -63,7 +63,10 @@ def main() -> int:
 
     script_dir = Path(__file__).resolve().parent
     project_root = script_dir.parent
-    run_dir = Path(args.runs_dir) / args.run_id
+    runs_dir = Path(args.runs_dir)
+    if not runs_dir.is_absolute():
+        runs_dir = project_root / runs_dir
+    run_dir = runs_dir / args.run_id
     run_dir.mkdir(parents=True, exist_ok=True)
 
     base_ws = f"{args.rm_url.rstrip('/')}/ws/v1/cluster"

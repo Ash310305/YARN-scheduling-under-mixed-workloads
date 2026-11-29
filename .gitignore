@@ -48,6 +48,7 @@ replay_pid*.log
 
 # Raw logs, local HDFS bind mounts & large generated datasets
 logs/
+runs/
 *.log
 *.out
 hdfs-data/

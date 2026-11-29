@@ -24,7 +24,7 @@ for idx, line in enumerate(sys.stdin):
     if not tokens:
         continue
     for tok in tokens[1:]:
-        print(f"{tok.lower()}\\t1")
+        sys.stdout.write("%s\\t1\\n" % tok.lower())
     if sleep_sec > 0 and idx % 250 == 0:
         time.sleep(sleep_sec)
 """
@@ -45,11 +45,11 @@ for line in sys.stdin:
         total += count
     else:
         if current_key is not None:
-            print(f"{current_key}\\t{total}")
+            sys.stdout.write("%s\\t%d\\n" % (current_key, total))
         current_key = key
         total = count
 if current_key is not None:
-    print(f"{current_key}\\t{total}")
+    sys.stdout.write("%s\\t%d\\n" % (current_key, total))
 """
 
 
@@ -94,8 +94,8 @@ def run_single_job(
         f"-D mapreduce.job.queuename='{queue}' "
         f"-D mapreduce.job.reduces='{num_reducers}' "
         f"-files '{remote_dir}/mapper.py,{remote_dir}/reducer.py' "
-        f"-mapper 'python3 mapper.py {work_ms}' "
-        f"-reducer 'python3 reducer.py' "
+        f"-mapper 'python mapper.py {work_ms}' "
+        f"-reducer 'python reducer.py' "
         f"-input '{input_path}' "
         f"-output '{output_path}'"
     )

@@ -11,6 +11,7 @@ These instructions apply to the full repository. Keep changes small, reproducibl
 - Source shared XML settings from `config/base/`.
 - Source scheduler-specific XML settings from `config/schedulers/<scheduler>/`.
 - Prefer Python 3 standard-library code unless a script already requires analysis dependencies.
+- Host-side tools use Python 3; the embedded Hadoop Streaming mapper and reducer use the bundled Python 2.7 runtime for compatibility with the Hadoop image. Keep those streaming scripts Python 2.7-compatible unless the container runtime is deliberately replaced.
 - Use ASCII in source files unless Unicode is already required for a report or notebook.
 - Do not commit Docker volumes, HDFS data, virtual environments, raw logs, notebook checkpoints, or local `runs/` output.
 

@@ -112,7 +112,7 @@ for tier in short medium long; do
     fi
   fi
 
-  docker exec "${NAMENODE_CONTAINER}" rm -f "${container_path}"
+  docker exec --user 0:0 "${NAMENODE_CONTAINER}" rm -f "${container_path}"
 done
 
 echo "HDFS benchmark inputs ready under ${HDFS_BASE_DIR}:"
