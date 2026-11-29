@@ -1,0 +1,2 @@
+run_id,scheduler,poll_index,timestamp_utc,elapsed_from_submit_sec,allocated_mb,total_mb,memory_util_pct,allocated_vcores,total_vcores,vcore_util_pct,apps_running,apps_pending
+fifo_baseline_smoke_1,fifo,1,2026-11-29 05:00:45.037530+00:00,224.5675299167633,0,6144,0.0,0,4,0.0,0,0

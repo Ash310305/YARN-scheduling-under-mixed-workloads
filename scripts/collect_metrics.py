@@ -154,7 +154,11 @@ def extract_queue_shares(scheduler_payload: Any) -> tuple[List[Dict[str, Any]], 
                     "pending_applications": int(user.get("pendingApplications", user.get("numPendingApplications", 0)) or 0),
                 })
 
-        nested = queue.get("queues")
+        nested = queue.get("childQueues")
+        if not nested:
+            nested = queue.get("children")
+        if not nested:
+            nested = queue.get("queues")
         if isinstance(nested, dict):
             nested = nested.get("queue", nested)
         if isinstance(nested, dict):
@@ -163,6 +167,11 @@ def extract_queue_shares(scheduler_payload: Any) -> tuple[List[Dict[str, Any]], 
             for child in nested:
                 if isinstance(child, dict):
                     visit_queue(child, queue_name)
+
+    nested_root = root.get("rootQueue")
+    if isinstance(nested_root, dict):
+        visit_queue(nested_root)
+        return queue_rows, user_rows
 
     nested_root = root.get("queues")
     if isinstance(nested_root, dict):

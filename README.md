@@ -213,3 +213,32 @@ docker compose -f docker/docker-compose.yml --env-file docker/env/cluster.env do
 - Run at least three repetitions per scheduler/scenario and report means or distributions rather than a single run.
 - Archive the active XML files; they are copied into every run by `collect_metrics.py`.
 - The `.gitignore` excludes local virtual environments, raw logs, HDFS data, and generated run directories.
+
+## Recorded host environment
+
+The benchmark host used for the current experiment environment is:
+
+| Item | Recorded value |
+|---|---|
+| OS | macOS (Darwin) |
+| Architecture | arm64 |
+| CPU | Apple A18 Pro |
+| Logical CPU cores | 6 |
+| Host memory | 8192 MiB |
+| Docker Engine | 29.9.3 |
+| Docker Compose | v5.7.1 |
+| Hadoop | 3.3.6 |
+
+Container limits and YARN allocations are recorded in [docker/env/cluster.env](/Users/arashsaxena/Desktop/YARN-scheduling-under-mixed-workloads/docker/env/cluster.env). Docker Desktop virtualization means the CPU model is a host specification, not the emulated Linux container CPU.
+
+## Validation
+
+Validate Python and shell sources with:
+
+```bash
+python3 -m compileall scripts tests
+python3 -m unittest discover -s tests -v
+bash -n scripts/apply_scheduler.sh scripts/prepare_hdfs_data.sh
+python3 scripts/workload_generator.py --scheduler fifo --scenario contention --dry-run
+python3 scripts/collect_metrics.py --help
+```

@@ -1,0 +1,2 @@
+run_id,scheduler,timestamp_utc,queue,configured_capacity_pct,used_capacity_pct,used_memory_mb,active_applications,pending_applications
+fifo_baseline_smoke_1,fifo,2026-11-29 05:00:45.037530+00:00,default,100.0,0.0,0,0,0
