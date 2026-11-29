@@ -65,3 +65,4 @@ datasets/
 !results/*.png
 !results/*.pdf
 case_study/
+runs/
