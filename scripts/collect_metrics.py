@@ -51,6 +51,134 @@ def snapshot_configs(project_root: Path, run_dir: Path) -> List[str]:
     return copied
 
 
+def first_mapping(value: Any) -> Dict[str, Any]:
+    """Return the first mapping from a YARN REST value, if present."""
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, list) and value:
+        return value[0] if isinstance(value[0], dict) else {}
+    return {}
+
+
+def resource_values(resource: Any) -> Dict[str, int]:
+    """Normalize YARN memory/vcore values across scheduler API response shapes."""
+    value = first_mapping(resource)
+    memory = value.get("memory")
+    vcores = value.get("vCores", value.get("vcores"))
+    if memory is None:
+        resource_info = first_mapping(value.get("resourceInformations"))
+        entries = resource_info.get("resourceInformation", [])
+        if isinstance(entries, dict):
+            entries = [entries]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            name = entry.get("name")
+            if name == "memory-mb":
+                memory = entry.get("value")
+            elif name == "vcores":
+                vcores = entry.get("value")
+    return {
+        "memory_mb": int(memory) if isinstance(memory, (int, float)) else 0,
+        "vcores": int(vcores) if isinstance(vcores, (int, float)) else 0,
+    }
+
+
+def extract_queue_shares(scheduler_payload: Any) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Extract queue and user resource shares from Capacity or Fair scheduler JSON."""
+    queue_rows: List[Dict[str, Any]] = []
+    user_rows: List[Dict[str, Any]] = []
+    root = first_mapping(scheduler_payload).get("scheduler")
+    root = first_mapping(root).get("schedulerInfo")
+    if not isinstance(root, dict):
+        return queue_rows, user_rows
+
+    scheduler_type = str(root.get("type", ""))
+
+    def visit_queue(queue: Dict[str, Any], parent_name: str = "") -> None:
+        queue_name = str(queue.get("queueName", queue.get("name", parent_name or "root")))
+        used_resource = queue.get("resourcesUsed")
+        if not used_resource:
+            used_resource = queue.get("usedResources")
+        if not used_resource:
+            used_resource = queue.get("used")
+        if not used_resource:
+            used_resource = queue.get("usedResource")
+        resources = resource_values(used_resource)
+
+        configured = queue.get("capacity")
+        if configured is None:
+            configured = queue.get("weight")
+        if isinstance(configured, (int, float)):
+            configured_pct = float(configured)
+            if scheduler_type and "capacity" in scheduler_type.lower():
+                configured_pct = configured_pct * 100.0 if configured_pct <= 1.0 else configured_pct
+        else:
+            configured_pct = None
+
+        used_capacity = queue.get("usedCapacity")
+        if not isinstance(used_capacity, (int, float)):
+            fair_share = queue.get("fairShare")
+            used_capacity = resource_values(fair_share).get("memory_mb") if fair_share else None
+
+        queue_rows.append({
+            "queue": queue_name,
+            "scheduler_type": scheduler_type or "unknown",
+            "configured_capacity_pct": configured_pct,
+            "used_capacity_pct": float(used_capacity) if isinstance(used_capacity, (int, float)) else None,
+            "used_memory_mb": resources["memory_mb"],
+            "used_vcores": resources["vcores"],
+            "active_applications": int(queue.get("numActiveApplications", queue.get("numApplications", queue.get("activeApplications", 0))) or 0),
+            "pending_applications": int(queue.get("numPendingApplications", queue.get("pendingApplications", 0)) or 0),
+        })
+
+        users = queue.get("users")
+        if isinstance(users, dict):
+            users = users.get("user", users)
+        if not users:
+            users = []
+        if isinstance(users, dict):
+            users = [users]
+        if isinstance(users, list):
+            for user in users:
+                if not isinstance(user, dict):
+                    continue
+                user_resource = user.get("resourcesUsed") or user.get("usedResources") or user.get("used")
+                user_resources = resource_values(user_resource)
+                user_rows.append({
+                    "queue": queue_name,
+                    "user": str(user.get("username", user.get("user", user.get("name", "unknown")))),
+                    "used_memory_mb": user_resources["memory_mb"],
+                    "used_vcores": user_resources["vcores"],
+                    "active_applications": int(user.get("activeApplications", user.get("numActiveApplications", 0)) or 0),
+                    "pending_applications": int(user.get("pendingApplications", user.get("numPendingApplications", 0)) or 0),
+                })
+
+        nested = queue.get("queues")
+        if isinstance(nested, dict):
+            nested = nested.get("queue", nested)
+        if isinstance(nested, dict):
+            nested = [nested]
+        if isinstance(nested, list):
+            for child in nested:
+                if isinstance(child, dict):
+                    visit_queue(child, queue_name)
+
+    nested_root = root.get("queues")
+    if isinstance(nested_root, dict):
+        nested_root = nested_root.get("queue", nested_root)
+    if isinstance(nested_root, dict):
+        nested_root = [nested_root]
+    if isinstance(nested_root, list):
+        for queue in nested_root:
+            if isinstance(queue, dict):
+                visit_queue(queue)
+    elif isinstance(root, dict):
+        visit_queue(root)
+
+    return queue_rows, user_rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Collect YARN metrics and run metadata.")
     parser.add_argument("--run-id", required=True)
@@ -78,12 +206,17 @@ def main() -> int:
     with snapshots_path.open("w", encoding="utf-8") as snap_fh:
         while True:
             poll_count += 1
+            scheduler_payload = fetch_json(f"{base_ws}/scheduler")
+            cluster_metrics_payload = fetch_json(f"{base_ws}/metrics")
+            queue_shares, user_shares = extract_queue_shares(scheduler_payload)
             snap = {
                 "timestamp_utc": utc_now_iso(),
                 "poll_index": poll_count,
                 "cluster_info": fetch_json(f"{base_ws}/info"),
-                "cluster_metrics": fetch_json(f"{base_ws}/metrics"),
-                "scheduler": fetch_json(f"{base_ws}/scheduler"),
+                "cluster_metrics": cluster_metrics_payload,
+                "scheduler": scheduler_payload,
+                "queue_shares": queue_shares,
+                "user_shares": user_shares,
                 "apps": fetch_json(f"{base_ws}/apps"),
             }
             snap_fh.write(json.dumps(snap) + "\n")

@@ -1,0 +1,2 @@
+scheduler,run_id,jobs_count,mean_wait_sec,median_wait_sec,mean_turnaround_sec,median_turnaround_sec,mean_completion_sec,throughput_jobs_per_min,mean_mem_util_pct,mean_vcore_util_pct,jains_fairness_mem_sec
+fifo,fifo_baseline_smoke_1,2,39.04,39.04,95.482,95.482,137.648,0.7053346814327999,0.0,0.0,0.9968065198913365

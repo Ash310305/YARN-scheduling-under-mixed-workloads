@@ -117,7 +117,7 @@ Each workload submission creates a directory such as `runs/fifo_contention_1/` c
 | `workload_plan.json` | Submitted job specifications |
 | `jobs.jsonl` / `jobs.csv` | Application IDs, timestamps, queue, and status |
 | `harness_summary.json` | Aggregate submission success and wall time |
-| `yarn_snapshots.jsonl` | Cluster, scheduler, queue, and application snapshots |
+| `yarn_snapshots.jsonl` | Cluster, scheduler, application, normalized queue-share, and normalized user-share snapshots |
 | `enriched_jobs.jsonl` / `.csv` | YARN telemetry joined with job records |
 | `run_metadata.json` | Hadoop and cluster metadata |
 | `config_snapshot/` | XML and environment files captured for the run |
